@@ -3,8 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>THE STANDARD - Universal PDF Tools & Viewer</title>
+    <title>THE STANDARD - PDF Tools (Compress, Merge, Sign, Img to PDF)</title>
     
+    <script>
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark')
+        } else {
+            document.documentElement.classList.remove('dark')
+        }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -13,23 +21,16 @@
     
     <script>
         tailwind.config = {
+            darkMode: 'class', 
             theme: {
                 extend: {
                     colors: {
                         brand: {
-                            50: '#fdf2f2',
-                            100: '#fbe5e6',
-                            200: '#f5c2c4',
-                            300: '#ef9fa2',
-                            400: '#e2595d',
-                            500: '#e62227', // CI Color
-                            600: '#cf1e23',
-                            700: '#ad191d',
+                            50: '#fdf2f2', 100: '#fbe5e6', 200: '#f5c2c4', 300: '#ef9fa2',
+                            400: '#e2595d', 500: '#e62227', 600: '#cf1e23', 700: '#ad191d',
                         }
                     },
-                    fontFamily: {
-                        sans: ['Prompt', 'sans-serif'],
-                    }
+                    fontFamily: { sans: ['Prompt', 'sans-serif'], }
                 }
             }
         }
@@ -37,9 +38,7 @@
 
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <script>
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    </script>
+    <script>pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';</script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -48,190 +47,338 @@
         body { font-family: 'Prompt', sans-serif; }
         .drop-zone { transition: all 0.2s ease-in-out; }
         .drop-zone.active { border-color: #e62227; background-color: #fdf2f2; }
+        .dark .drop-zone.active { border-color: #e62227; background-color: rgba(230, 34, 39, 0.1); }
         .spinner {
-            border: 4px solid rgba(0, 0, 0, 0.1);
-            width: 36px; height: 36px; border-radius: 50%;
-            border-left-color: #e62227;
-            animation: spin 1s linear infinite;
+            border: 4px solid rgba(0, 0, 0, 0.1); width: 36px; height: 36px; border-radius: 50%;
+            border-left-color: #e62227; animation: spin 1s linear infinite;
         }
+        .dark .spinner { border: 4px solid rgba(255, 255, 255, 0.1); border-left-color: #e62227; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        .custom-scrollbar::-webkit-scrollbar { width: 8px; height: 8px;}
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        .dark .custom-scrollbar::-webkit-scrollbar-track { background: #334155; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        #sigPadCanvas { touch-action: none; }
+        .draggable-sig { cursor: move; touch-action: none; }
     </style>
 </head>
-<body class="bg-gray-50 min-h-screen text-gray-800 flex flex-col">
+<body class="bg-gray-50 dark:bg-gray-900 min-h-screen text-gray-800 dark:text-gray-100 flex flex-col overflow-x-hidden transition-colors duration-200">
 
     <div id="loginPage" class="flex-1 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl overflow-hidden p-8 border border-gray-100 max-w-md w-full text-center">
-            <div class="w-16 h-16 bg-brand-50 text-brand-500 rounded-full flex items-center justify-center mx-auto mb-6">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden p-8 border border-gray-100 dark:border-gray-700 max-w-md w-full text-center transition-colors">
+            <div class="w-16 h-16 bg-brand-50 dark:bg-brand-900/30 text-brand-500 rounded-full flex items-center justify-center mx-auto mb-6">
                 <i data-lucide="shield-check" class="w-8 h-8"></i>
             </div>
-            <h1 class="text-2xl font-bold text-gray-900 mb-2">เข้าสู่ระบบ</h1>
-            <p class="text-gray-500 mb-8 text-sm">ระบบจำกัดสิทธิ์เฉพาะผู้ใช้อีเมลองค์กร<br/><span class="font-medium text-gray-800">@thestandard.co</span> เท่านั้น</p>
-            
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-2">เข้าสู่ระบบ</h1>
+            <p class="text-gray-500 dark:text-gray-400 mb-8 text-sm">ระบบจำกัดสิทธิ์เฉพาะผู้ใช้อีเมลองค์กร<br/><span class="font-medium text-gray-800 dark:text-gray-200">@thestandard.co</span> เท่านั้น</p>
             <div id="googleBtnDiv" class="flex justify-center w-full min-h-[40px]"></div>
-
-            <div id="loginError" class="hidden mt-6 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm flex items-start text-left">
+            <div id="loginError" class="hidden mt-6 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 px-4 py-3 rounded-lg text-sm flex items-start text-left">
                 <i data-lucide="alert-circle" class="w-5 h-5 mr-2 flex-shrink-0 mt-0.5"></i>
-                <span id="loginErrorText">ขออภัย คุณไม่ได้รับสิทธิ์เข้าใช้งาน กรุณาใช้อีเมล @thestandard.co</span>
+                <span id="loginErrorText">ขออภัย คุณไม่ได้รับสิทธิ์เข้าใช้งาน</span>
             </div>
         </div>
     </div>
 
     <div id="appPage" class="hidden flex-1 flex flex-col">
-        <nav class="bg-white border-b border-gray-200 px-6 py-4 shadow-sm">
-            <div class="max-w-[1600px] mx-auto flex justify-between items-center w-full">
+        <nav class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-4 shadow-sm transition-colors">
+            <div class="max-w-5xl mx-auto flex justify-between items-center">
                 <div class="flex items-center gap-2">
-                    <i data-lucide="file-text" class="w-6 h-6 text-brand-500"></i>
-                    <span class="font-bold text-gray-900 text-lg">Universal Document Tool & Viewer</span>
+                    <i data-lucide="file-down" class="w-6 h-6 text-brand-500"></i>
+                    <span class="font-bold text-gray-900 dark:text-white text-lg hidden sm:block">PDF Tools</span>
+                    <span class="font-bold text-gray-900 dark:text-white text-lg sm:hidden">PDF Tools</span>
                 </div>
-                <div class="flex items-center gap-4 bg-gray-50 px-4 py-1.5 rounded-full border border-gray-100">
-                    <div class="w-2 h-2 bg-green-500 rounded-full"></div>
-                    <span id="userEmailDisplay" class="text-sm font-medium text-gray-700"></span>
-                    <div class="h-4 w-px bg-gray-300 mx-1"></div>
-                    <button id="logoutBtn" class="text-sm text-brand-600 hover:text-brand-800 font-medium transition-colors">ออกจากระบบ</button>
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-4 bg-gray-50 dark:bg-gray-700 px-4 py-1.5 rounded-full border border-gray-100 dark:border-gray-600 transition-colors">
+                        <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                        <span id="userEmailDisplay" class="text-sm font-medium text-gray-700 dark:text-gray-200 hidden sm:block"></span>
+                        <div class="h-4 w-px bg-gray-300 dark:bg-gray-500 mx-1"></div>
+                        <button id="logoutBtn" class="text-sm text-brand-600 dark:text-brand-400 hover:text-brand-800 dark:hover:text-brand-300 font-medium transition-colors">ออกจากระบบ</button>
+                    </div>
+                    <button id="themeToggleBtn" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400 transition-colors focus:outline-none" title="สลับโหมดมืด/สว่าง">
+                        <i id="themeToggleIcon" data-lucide="moon" class="w-5 h-5"></i>
+                    </button>
                 </div>
             </div>
         </nav>
 
-        <main class="max-w-[1600px] w-full mx-auto p-4 md:p-6 flex flex-col lg:flex-row gap-6 flex-1 h-[calc(100vh-80px)]">
-            
-            <div class="w-full lg:w-96 flex flex-col gap-4 flex-shrink-0 overflow-y-auto no-scrollbar">
-                
-                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5 text-center">
-                    <input type="file" id="fileInput" accept=".pdf,.docx,.doc,.pages" class="hidden">
-                    <div id="dropZone" class="drop-zone border-2 border-dashed border-gray-300 rounded-xl p-8 text-center cursor-pointer hover:bg-gray-50 flex flex-col items-center justify-center">
-                        <div class="bg-brand-100 p-4 rounded-full text-brand-500 mb-3">
-                            <i data-lucide="upload-cloud" class="w-8 h-8"></i>
+        <div class="max-w-4xl mx-auto pt-10 px-4 sm:px-6 lg:px-8 w-full flex-1 flex flex-col">
+            <div class="text-center mb-8">
+                <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-2">ระบบจัดการไฟล์ PDF (ย่อ, รวม, เซ็น, แปลงรูป)</h2>
+                <p class="text-gray-600 dark:text-gray-400">จัดการไฟล์เอกสารของคุณง่ายๆ ปลอดภัย (ทำงานบนเครื่องของคุณ ไม่ส่งข้อมูลออกภายนอก)</p>
+            </div>
+
+            <div id="infoSection" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-8 transition-all">
+                <div class="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm flex flex-col items-center text-center hover:shadow-md transition-all">
+                    <div class="bg-brand-50 dark:bg-brand-900/30 p-3 rounded-full text-brand-500 mb-3"><i data-lucide="minimize-2" class="w-6 h-6"></i></div>
+                    <h3 class="font-bold text-gray-800 dark:text-gray-200 text-sm mb-1">ย่อขนาดไฟล์</h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">ลดขนาดไฟล์ PDF ให้เล็กลง ส่งต่อง่าย เลือกคุณภาพการบีบอัดได้</p>
+                </div>
+                <div class="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm flex flex-col items-center text-center hover:shadow-md transition-all">
+                    <div class="bg-blue-50 dark:bg-blue-900/30 p-3 rounded-full text-blue-500 mb-3"><i data-lucide="layers" class="w-6 h-6"></i></div>
+                    <h3 class="font-bold text-gray-800 dark:text-gray-200 text-sm mb-1">รวม/แปลงรูปเป็น PDF</h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">อัปโหลด PDF หลายไฟล์ หรือรูปภาพ (JPG/PNG) รวมเป็นเล่มเดียว</p>
+                </div>
+                <div class="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm flex flex-col items-center text-center hover:shadow-md transition-all">
+                    <div class="bg-amber-50 dark:bg-amber-900/30 p-3 rounded-full text-amber-500 mb-3"><i data-lucide="pen-tool" class="w-6 h-6"></i></div>
+                    <h3 class="font-bold text-gray-800 dark:text-gray-200 text-sm mb-1">เซ็นเอกสาร</h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">วาดลายเซ็นหรืออัปโหลดรูปภาพ ลากวางและประทับลงบนเอกสารได้</p>
+                </div>
+                <div class="bg-white dark:bg-gray-800 p-5 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm flex flex-col items-center text-center hover:shadow-md transition-all">
+                    <div class="bg-green-50 dark:bg-green-900/30 p-3 rounded-full text-green-500 mb-3"><i data-lucide="image" class="w-6 h-6"></i></div>
+                    <h3 class="font-bold text-gray-800 dark:text-gray-200 text-sm mb-1">ดาวน์โหลดยืดหยุ่น</h3>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">เลือกหน้าก่อนโหลดได้ จะโหลดเป็น PDF ใหม่ หรือแยกเป็นรูป (ZIP)</p>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden p-8 border border-gray-100 dark:border-gray-700 mb-8 transition-colors">
+                <div id="dropZone" class="drop-zone border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl p-10 text-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 mb-6">
+                    <input type="file" id="fileInput" accept="application/pdf, image/jpeg, image/png" multiple class="hidden">
+                    <div class="flex flex-col items-center justify-center space-y-4">
+                        <div class="bg-brand-100 dark:bg-brand-900/30 p-4 rounded-full text-brand-500">
+                            <i data-lucide="file-plus-2" class="w-10 h-10"></i>
                         </div>
                         <div>
-                            <p class="text-base font-medium text-gray-700">คลิกที่นี่เพื่อเลือกไฟล์</p>
-                            <p class="text-xs text-gray-500 mt-1">หรือลากไฟล์ PDF, DOCX มาวางตรงนี้</p>
+                            <p class="text-lg font-medium text-gray-700 dark:text-gray-300">คลิกเลือกไฟล์ PDF หรือ รูปภาพ (JPG, PNG)</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">สามารถเลือกหลายไฟล์พร้อมกันเพื่อรวมไฟล์ได้</p>
                         </div>
-                    </div>
-
-                    <div id="fileInfo" class="hidden bg-brand-50 border border-brand-100 rounded-lg p-4 mt-2 flex items-center justify-between text-left">
-                        <div class="flex items-center space-x-3 truncate">
-                            <i data-lucide="file-text" class="w-6 h-6 text-brand-500 flex-shrink-0"></i>
-                            <div class="truncate">
-                                <p id="fileName" class="font-medium text-sm text-gray-800 truncate"></p>
-                                <p id="fileSize" class="text-xs text-gray-500"></p>
-                            </div>
-                        </div>
-                        <button id="removeFileBtn" class="text-gray-400 hover:text-red-500 p-1">
-                            <i data-lucide="x" class="w-5 h-5"></i>
-                        </button>
                     </div>
                 </div>
 
-                <div id="messageBox" class="p-4 rounded-lg hidden text-left text-sm font-medium shadow-sm"></div>
+                <div id="fileInfo" class="hidden bg-brand-50 dark:bg-gray-700/50 border border-brand-100 dark:border-gray-600 rounded-lg p-4 mb-6 transition-colors">
+                    <div class="flex justify-between items-start mb-3 border-b border-brand-200 dark:border-gray-600 pb-2">
+                        <h4 class="font-medium text-brand-700 dark:text-brand-400 text-sm">ไฟล์ที่เลือกเตรียมประมวลผล:</h4>
+                        <div class="flex gap-3">
+                            <button id="addMoreFilesBtn" class="text-xs text-brand-600 dark:text-brand-400 hover:text-brand-800 dark:hover:text-brand-300 flex items-center gap-1 font-medium"><i data-lucide="plus-circle" class="w-4 h-4"></i> เพิ่มไฟล์</button>
+                            <button id="removeFileBtn" class="text-xs text-gray-500 dark:text-gray-400 hover:text-red-500 dark:hover:text-red-400 flex items-center gap-1"><i data-lucide="trash-2" class="w-4 h-4"></i> ล้างทั้งหมด</button>
+                        </div>
+                    </div>
+                    <ul id="fileListUI" class="text-sm text-gray-700 dark:text-gray-300 space-y-2 max-h-32 overflow-y-auto custom-scrollbar pr-2">
+                        </ul>
+                    <div class="mt-3 text-right text-xs text-gray-500 dark:text-gray-400 font-medium" id="totalSizeTxt"></div>
+                </div>
 
-                <div id="actionArea" class="hidden bg-white rounded-xl shadow-sm border border-gray-200 p-5 space-y-6">
+                <div id="actionArea" class="hidden space-y-6">
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">เลือกระดับคุณภาพสำหรับย่อขนาดไฟล์</label>
-                        <div class="space-y-2">
-                            <label class="flex items-start p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 peer-checked:border-brand-500 has-[:checked]:bg-brand-50 has-[:checked]:border-brand-500 transition-all">
-                                <input type="radio" name="quality" value="low" class="mt-1 text-brand-500 focus:ring-brand-500">
-                                <div class="ml-3">
-                                    <p class="text-sm font-medium text-gray-800">ย่อให้เล็กที่สุด</p>
-                                    <p class="text-xs text-gray-500">ไฟล์เล็กมาก แต่อาจเบลอเล็กน้อย</p>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">เลือกระดับคุณภาพ (มีผลต่อความคมชัดและขนาดไฟล์)</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="quality" value="low" class="peer sr-only">
+                                <div class="p-3 border border-gray-200 dark:border-gray-600 rounded-lg text-center peer-checked:border-brand-500 dark:peer-checked:border-brand-500 peer-checked:bg-brand-50 dark:peer-checked:bg-brand-900/30 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                                    <p class="font-medium text-gray-800 dark:text-gray-200">ย่อให้เล็กที่สุด</p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">ไฟล์เล็ก แต่อาจเบลอเล็กน้อย</p>
                                 </div>
                             </label>
-                            <label class="flex items-start p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 has-[:checked]:bg-brand-50 has-[:checked]:border-brand-500 transition-all">
-                                <input type="radio" name="quality" value="medium" class="mt-1 text-brand-500 focus:ring-brand-500" checked>
-                                <div class="ml-3">
-                                    <p class="text-sm font-medium text-gray-800">แนะนำ (สมดุล)</p>
-                                    <p class="text-xs text-gray-500">คุณภาพดี ขนาดเล็กลงพอสมควร</p>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="quality" value="medium" class="peer sr-only" checked>
+                                <div class="p-3 border border-gray-200 dark:border-gray-600 rounded-lg text-center peer-checked:border-brand-500 dark:peer-checked:border-brand-500 peer-checked:bg-brand-50 dark:peer-checked:bg-brand-900/30 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                                    <p class="font-medium text-gray-800 dark:text-gray-200">แนะนำ (สมดุล)</p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">คุณภาพดี ขนาดเล็กลงพอสมควร</p>
                                 </div>
                             </label>
-                            <label class="flex items-start p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 has-[:checked]:bg-brand-50 has-[:checked]:border-brand-500 transition-all">
-                                <input type="radio" name="quality" value="high" class="mt-1 text-brand-500 focus:ring-brand-500">
-                                <div class="ml-3">
-                                    <p class="text-sm font-medium text-gray-800">เน้นความคมชัด</p>
-                                    <p class="text-xs text-gray-500">ชัดเจนสุด แต่ไฟล์อาจลดไม่มาก</p>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="quality" value="high" class="peer sr-only">
+                                <div class="p-3 border border-gray-200 dark:border-gray-600 rounded-lg text-center peer-checked:border-brand-500 dark:peer-checked:border-brand-500 peer-checked:bg-brand-50 dark:peer-checked:bg-brand-900/30 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                                    <p class="font-medium text-gray-800 dark:text-gray-200">เน้นความคมชัด</p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">ชัดเจนสุด แต่ไฟล์ลดไม่มาก</p>
                                 </div>
                             </label>
                         </div>
                     </div>
 
-                    <button id="compressBtn" class="w-full bg-brand-500 hover:bg-brand-600 text-white font-medium py-3 px-4 rounded-lg flex items-center justify-center space-x-2 transition-colors shadow-md">
+                    <button id="compressBtn" class="w-full bg-brand-500 hover:bg-brand-600 text-white font-medium py-3 px-4 rounded-lg flex items-center justify-center space-x-2 transition-colors">
                         <i data-lucide="zap" class="w-5 h-5"></i>
-                        <span>เริ่มบีบอัด/ย่อขนาดไฟล์</span>
+                        <span id="compressBtnText">เริ่มประมวลผลไฟล์</span>
                     </button>
                 </div>
 
-                <div id="progressArea" class="hidden bg-white rounded-xl shadow-sm border border-gray-200 p-6 text-center">
+                <div id="progressArea" class="hidden py-8 text-center">
                     <div class="flex justify-center mb-4"><div class="spinner"></div></div>
-                    <h3 class="text-base font-medium text-gray-800 mb-2">กำลังประมวลผลไฟล์...</h3>
-                    <div class="w-full bg-gray-200 rounded-full h-2 mb-2 overflow-hidden">
-                        <div id="progressBar" class="bg-brand-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    <h3 class="text-lg font-medium text-gray-800 dark:text-gray-200 mb-2">กำลังเตรียมเอกสาร...</h3>
+                    <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5 mb-2 max-w-md mx-auto overflow-hidden">
+                        <div id="progressBar" class="bg-brand-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
                     </div>
-                    <p id="progressText" class="text-xs text-gray-500">กำลังเตรียมระบบ...</p>
+                    <p id="progressText" class="text-sm text-gray-500 dark:text-gray-400">กำลังประมวลผล...</p>
                 </div>
 
-                <div id="resultArea" class="hidden bg-white rounded-xl shadow-sm border border-gray-200 p-5 text-center space-y-4">
-                    <div class="w-12 h-12 bg-green-100 text-green-500 rounded-full flex items-center justify-center mx-auto">
-                        <i data-lucide="check-circle" class="w-6 h-6"></i>
+                <div id="resultArea" class="hidden py-6 text-center">
+                    <div class="w-16 h-16 bg-green-100 dark:bg-green-900/30 text-green-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i data-lucide="check-circle" class="w-8 h-8"></i>
                     </div>
-                    <h3 class="font-bold text-gray-800">ประมวลผลสำเร็จ!</h3>
+                    <h3 class="text-xl font-bold text-gray-800 dark:text-white mb-2">ประมวลผลไฟล์สำเร็จ!</h3>
                     
-                    <div class="grid grid-cols-2 gap-2 text-xs border border-gray-100 p-2 rounded-lg bg-gray-50">
-                        <div>
-                            <p class="text-gray-400">ขนาดเดิม</p>
-                            <p id="oldSizeTxt" class="font-medium line-through text-gray-500"></p>
+                    <div class="flex justify-center items-center space-x-4 text-sm mb-6">
+                        <div class="bg-gray-100 dark:bg-gray-700 px-4 py-2 rounded-lg">
+                            <p class="text-gray-500 dark:text-gray-400 text-xs">ขนาดรวมเดิม</p>
+                            <p id="oldSizeTxt" class="font-medium line-through text-gray-400 dark:text-gray-500"></p>
                         </div>
-                        <div>
-                            <p class="text-green-600 font-medium">ขนาดใหม่</p>
-                            <p id="newSizeTxt" class="font-bold text-green-700"></p>
+                        <i data-lucide="arrow-right" class="w-5 h-5 text-gray-400 dark:text-gray-500"></i>
+                        <div class="bg-green-50 dark:bg-green-900/20 px-4 py-2 rounded-lg border border-green-200 dark:border-green-800/50">
+                            <p class="text-green-600 dark:text-green-400 text-xs font-medium">ขนาดใหม่ล่าสุด (ประมาณ)</p>
+                            <p id="newSizeTxt" class="font-bold text-green-700 dark:text-green-300"></p>
                         </div>
                     </div>
 
-                    <div class="space-y-2 pt-2">
-                        <button id="downloadBtn" class="w-full bg-green-600 hover:bg-green-700 text-white font-medium py-2.5 px-4 rounded-lg flex items-center justify-center space-x-2 transition-colors">
-                            <i data-lucide="download" class="w-4 h-4"></i>
-                            <span>ดาวน์โหลด PDF ย่อขนาด</span>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <button id="openSignBtn" class="bg-amber-500 hover:bg-amber-600 text-white font-medium py-2.5 px-4 rounded-lg flex items-center justify-center space-x-2 transition-colors">
+                            <i data-lucide="pen-tool" class="w-5 h-5"></i>
+                            <span>ดู/เซ็นเอกสาร</span>
                         </button>
-                        <button id="downloadImgBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg flex items-center justify-center space-x-2 transition-colors">
-                            <i data-lucide="image" class="w-4 h-4"></i>
-                            <span>ดาวน์โหลดรูปภาพทุกหน้า (ZIP)</span>
+                        <button id="downloadPdfBtn" class="bg-green-600 hover:bg-green-700 text-white font-medium py-2.5 px-4 rounded-lg flex items-center justify-center space-x-2 transition-colors shadow-sm">
+                            <i data-lucide="download" class="w-5 h-5"></i>
+                            <span>โหลด PDF</span>
                         </button>
-                        <button id="resetBtn" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm py-2 rounded-lg transition-colors">
-                            ย่อไฟล์อื่นต่อ
+                        <button id="downloadZipBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg flex items-center justify-center space-x-2 transition-colors">
+                            <i data-lucide="images" class="w-5 h-5"></i>
+                            <span>โหลดภาพ (ZIP)</span>
                         </button>
-                    </div>
-                </div>
-
-            </div>
-
-            <div class="flex-1 bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col h-full min-h-[500px]">
-                <div class="bg-gray-100 border-b border-gray-200 px-4 py-3 flex justify-between items-center">
-                    <h2 class="font-semibold text-gray-700 flex items-center gap-2 text-sm">
-                        <i data-lucide="monitor" class="w-4 h-4"></i>
-                        พื้นที่แสดงเอกสารจำลอง (Preview Area)
-                    </h2>
-                    <span id="fileNameDisplay" class="text-xs text-gray-500 font-medium truncate max-w-xs">ยังไม่ได้เลือกไฟล์</span>
-                </div>
-                
-                <div id="viewerContainer" class="flex-1 w-full bg-gray-300 relative overflow-auto no-scrollbar flex items-center justify-center p-4">
-                    <div class="text-gray-400 flex flex-col items-center gap-2">
-                        <i data-lucide="file-question" class="w-10 h-10 opacity-60"></i>
-                        <p class="text-sm">ไฟล์เอกสาร PDF หรือ DOCX จะพรีวิวแสดงตรงนี้</p>
+                        <button id="resetBtn" class="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 font-medium py-2.5 px-4 rounded-lg transition-colors">
+                            เริ่มใหม่ทั้งหมด
+                        </button>
                     </div>
                 </div>
             </div>
 
-        </main>
+            <footer class="mt-auto py-6 text-center text-xs text-gray-400 dark:text-gray-500 font-medium">
+                &copy; 2026 webmaster, digital platform management | THE STANDARD
+            </footer>
+        </div>
+    </div>
+
+    <div id="signModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-black bg-opacity-70 backdrop-blur-sm p-2 sm:p-4 transition-opacity">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-6xl flex flex-col h-[95vh] shadow-2xl overflow-hidden transition-colors">
+            <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-900 shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="bg-amber-100 dark:bg-amber-900/30 p-2 rounded-lg text-amber-600 dark:text-amber-400"><i data-lucide="pen-tool" class="w-6 h-6"></i></div>
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-900 dark:text-white">พรีวิว & เซ็นเอกสาร</h3>
+                        <p class="text-sm text-gray-500 dark:text-gray-400 hidden sm:block">ตรวจดูเอกสารที่รวมแล้ว วาดลายเซ็นและลากวางในตำแหน่งที่ต้องการ</p>
+                    </div>
+                </div>
+                <button id="closeSignModalBtn" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 p-2 rounded-full transition-colors"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+
+            <div class="flex-1 flex flex-col md:flex-row overflow-hidden bg-gray-100 dark:bg-gray-900">
+                <div class="flex-1 overflow-auto custom-scrollbar relative p-4 flex flex-col items-center border-r border-gray-200 dark:border-gray-700">
+                    <div class="flex items-center gap-4 bg-white dark:bg-gray-800 px-4 py-2 rounded-full shadow-sm mb-4 sticky top-0 z-10 shrink-0">
+                        <button id="sigPrevPageBtn" class="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+                        <span id="sigPageIndicator" class="text-sm font-medium dark:text-gray-200">หน้า 1 / 1</span>
+                        <button id="sigNextPageBtn" class="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
+                    </div>
+                    <div id="pdfPreviewContainer" class="relative bg-white shadow-md select-none inline-block shrink-0">
+                        <img id="pdfPageImage" src="" alt="Document Preview" class="block pointer-events-none" style="max-width: 100%; max-height: 70vh; width: auto; height: auto;">
+                        <div id="sigOverlay" class="draggable-sig hidden absolute border-2 border-dashed border-blue-500 p-1 bg-blue-500 bg-opacity-10" style="left: 50%; top: 50%; transform: translate(-50%, -50%);">
+                            <img id="sigOverlayImg" src="" class="pointer-events-none block" style="width: 150px; height: auto;">
+                            <button id="removeSigBtn" class="absolute -top-3 -right-3 bg-red-500 text-white rounded-full p-1 shadow hover:bg-red-600"><i data-lucide="x" class="w-3 h-3"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="w-full md:w-80 bg-white dark:bg-gray-800 p-6 shrink-0 overflow-y-auto flex flex-col shadow-[-4px_0_15px_rgba(0,0,0,0.05)] dark:shadow-[0_0_15px_rgba(0,0,0,0.5)] z-20">
+                    <h4 class="font-bold text-gray-800 dark:text-white mb-4 flex items-center gap-2"><i data-lucide="edit-3" class="w-5 h-5 text-amber-500"></i> ลายเซ็นของคุณ</h4>
+                    <div class="border border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-900 mb-3 relative overflow-hidden">
+                        <canvas id="sigPadCanvas" width="300" height="150" class="w-full h-[150px] cursor-crosshair bg-white"></canvas>
+                        <div class="absolute bottom-2 left-0 w-full flex justify-center pointer-events-none"><div class="w-3/4 border-b border-dashed border-gray-300"></div></div>
+                    </div>
+                    <div class="flex gap-2 mb-4">
+                        <button id="clearSigBtn" class="flex-1 py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-lg">ล้างกระดาน</button>
+                        <button id="placeSigBtn" class="flex-1 py-2 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium rounded-lg shadow-sm">ใช้อันที่วาด</button>
+                    </div>
+                    <div class="relative flex items-center py-2 mb-4">
+                        <div class="flex-grow border-t border-gray-200 dark:border-gray-700"></div><span class="flex-shrink-0 mx-4 text-gray-400 dark:text-gray-500 text-xs font-medium">หรือ</span><div class="flex-grow border-t border-gray-200 dark:border-gray-700"></div>
+                    </div>
+                    <div class="mb-6">
+                        <input type="file" id="uploadSigInput" accept="image/png, image/jpeg" class="hidden">
+                        <button id="uploadSigBtn" class="w-full py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 text-sm font-medium rounded-lg shadow-sm flex items-center justify-center gap-2"><i data-lucide="upload" class="w-4 h-4"></i> อัปโหลดไฟล์ลายเซ็น</button>
+                    </div>
+
+                    <div id="sigControls" class="hidden p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 rounded-xl mb-6 space-y-4">
+                        <p class="text-xs font-medium text-blue-800 dark:text-blue-300"><i data-lucide="info" class="w-3 h-3 inline"></i> ลากที่กรอบเพื่อเลื่อนตำแหน่ง</p>
+                        <div>
+                            <label class="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">ปรับขนาดลายเซ็น:</label>
+                            <input type="range" id="sigSizeSlider" min="50" max="400" value="150" class="w-full h-1.5 bg-blue-200 dark:bg-blue-700 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                        <button id="applySigBtn" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg shadow-sm flex items-center justify-center gap-2"><i data-lucide="stamp" class="w-4 h-4"></i> ประทับลายเซ็นลงหน้าปัจจุบัน</button>
+                    </div>
+
+                    <div class="mt-auto pt-6 border-t border-gray-100 dark:border-gray-700">
+                        <button id="finishSignBtn" class="w-full py-3 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg shadow-md">เสร็จสิ้นการแก้พรีวิว</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="pageSelectModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-70 p-4 backdrop-blur-sm transition-opacity">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col max-h-[90vh] overflow-hidden transform transition-all">
+            <div class="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-900 shrink-0">
+                <div class="flex items-center gap-3">
+                    <div id="modalIconBg" class="bg-brand-100 dark:bg-brand-900/30 p-2 rounded-lg text-brand-500"><i id="modalIcon" data-lucide="layers" class="w-6 h-6"></i></div>
+                    <div>
+                        <h3 id="modalTitle" class="text-xl font-bold text-gray-900 dark:text-white">เลือกหน้าเอกสาร</h3>
+                        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">คลิกที่รูปเพื่อเลือกหน้าที่จะรวมเป็นไฟล์สำหรับดาวน์โหลด</p>
+                    </div>
+                </div>
+                <button id="closeModalBtn" class="text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 p-2 rounded-full"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            <div class="p-6 overflow-y-auto flex-1 custom-scrollbar">
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-sm font-medium text-gray-700 dark:text-gray-300">รายการหน้าทั้งหมดในระบบ:</span>
+                    <div class="space-x-2 flex items-center">
+                        <button id="selectAllBtn" class="text-sm text-brand-600 dark:text-brand-400 hover:text-brand-800 dark:hover:text-brand-300 font-medium px-3 py-1 rounded hover:bg-brand-50 dark:hover:bg-brand-900/30">เลือกทั้งหมด</button>
+                        <span class="text-gray-300 dark:text-gray-600">|</span>
+                        <button id="deselectAllBtn" class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 font-medium px-3 py-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700">เอาออกทั้งหมด</button>
+                    </div>
+                </div>
+                <div id="pageGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
+            </div>
+            <div class="p-6 border-t border-gray-100 dark:border-gray-700 flex justify-end gap-3 bg-gray-50 dark:bg-gray-900 shrink-0">
+                <button id="cancelModalBtn" class="px-5 py-2.5 rounded-lg text-gray-700 dark:text-gray-300 font-medium hover:bg-gray-200 dark:hover:bg-gray-700">ยกเลิก</button>
+                <button id="confirmSelectionBtn" class="px-5 py-2.5 rounded-lg bg-brand-500 hover:bg-brand-600 text-white font-medium flex items-center gap-2">
+                    <i id="confirmBtnIcon" data-lucide="download" class="w-5 h-5"></i> <span id="confirmBtnText">ดำเนินการต่อ</span>
+                </button>
+            </div>
+        </div>
     </div>
 
     <script>
+        // ---------------------------------------------------------
+        // 0. Theme Toggle Logic
+        // ---------------------------------------------------------
         lucide.createIcons();
 
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        const themeToggleIcon = document.getElementById('themeToggleIcon');
+
+        function updateThemeIcon() {
+            if (document.documentElement.classList.contains('dark')) {
+                themeToggleIcon.setAttribute('data-lucide', 'sun');
+            } else {
+                themeToggleIcon.setAttribute('data-lucide', 'moon');
+            }
+            lucide.createIcons();
+        }
+
+        updateThemeIcon();
+
+        themeToggleBtn.addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            if (document.documentElement.classList.contains('dark')) {
+                localStorage.theme = 'dark';
+            } else {
+                localStorage.theme = 'light';
+            }
+            updateThemeIcon();
+        });
+
         // ---------------------------------------------------------
-        // 1. AUTHENTICATION & APP SECURITY
+        // 1. Google Authentication
         // ---------------------------------------------------------
         const GOOGLE_CLIENT_ID = "854069548103-cahuv3en92roor6lq7mbcjr9v8v7q50u.apps.googleusercontent.com";
         const ALLOWED_DOMAIN = "@thestandard.co";
-        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzABEK62z7ScI5lOkM3M6daqAR8gkDQUXzevFF73DsaBJHjBecf63S2Xkqn0bYHG-_h/exec';
 
         const loginPage = document.getElementById('loginPage');
         const appPage = document.getElementById('appPage');
@@ -241,355 +388,418 @@
         const logoutBtn = document.getElementById('logoutBtn');
 
         function parseJwt(token) {
-            try {
-                var base64Url = token.split('.')[1];
-                var base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-                var jsonPayload = decodeURIComponent(window.atob(base64).split('').map(function(c) {
-                    return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-                }).join(''));
-                return JSON.parse(jsonPayload);
-            } catch (e) { return null; }
+            try { return JSON.parse(decodeURIComponent(window.atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''))); } catch (e) { return null; }
         }
 
         window.onload = function () {
-            google.accounts.id.initialize({
-                client_id: GOOGLE_CLIENT_ID,
-                callback: handleCredentialResponse,
-                auto_select: false
-            });
-            google.accounts.id.renderButton(
-                document.getElementById("googleBtnDiv"),
-                { theme: "outline", size: "large", width: 280, text: "signin_with" }
-            );
+            google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCredentialResponse, auto_select: false });
+            google.accounts.id.renderButton(document.getElementById("googleBtnDiv"), { theme: "outline", size: "large", width: 280, text: "signin_with" });
         };
 
         function handleCredentialResponse(response) {
             loginError.classList.add('hidden');
             const responsePayload = parseJwt(response.credential);
-
             if (responsePayload && responsePayload.email) {
-                const userEmail = responsePayload.email;
-                if (userEmail.endsWith(ALLOWED_DOMAIN)) {
-                    loginPage.classList.add('hidden');
-                    appPage.classList.remove('hidden');
-                    userEmailDisplay.textContent = userEmail;
+                if (responsePayload.email.endsWith(ALLOWED_DOMAIN)) {
+                    loginPage.classList.add('hidden'); appPage.classList.remove('hidden'); userEmailDisplay.textContent = responsePayload.email;
                 } else {
-                    loginError.classList.remove('hidden');
-                    loginErrorText.textContent = `ระบบปฏิเสธการเข้าถึง: อีเมล ${userEmail} ไม่ได้รับสิทธิ์ (ต้องเป็น ${ALLOWED_DOMAIN})`;
+                    loginError.classList.remove('hidden'); loginErrorText.textContent = `สงวนสิทธิ์เฉพาะอีเมล ${ALLOWED_DOMAIN} เท่านั้น`;
                     google.accounts.id.disableAutoSelect();
                 }
-            } else {
-                loginError.classList.remove('hidden');
-                loginErrorText.textContent = "เกิดข้อผิดพลาดในการดึงข้อมูลจาก Google";
             }
         }
-
         logoutBtn.addEventListener('click', () => {
-            google.accounts.id.disableAutoSelect();
-            loginPage.classList.remove('hidden');
-            appPage.classList.add('hidden');
-            userEmailDisplay.textContent = "";
-            resetUI();
+            google.accounts.id.disableAutoSelect(); loginPage.classList.remove('hidden'); appPage.classList.add('hidden'); resetUI();
         });
 
         // ---------------------------------------------------------
-        // 2. DOCUMENT CORE LOGIC (VIEWER + COMPRESSOR)
+        // 2. Core App State & File Logic (Support PDF & Images)
         // ---------------------------------------------------------
-        const dropZone = document.getElementById('dropZone');
-        const fileInput = document.getElementById('fileInput');
-        const fileInfo = document.getElementById('fileInfo');
-        const fileName = document.getElementById('fileName');
-        const fileSize = document.getElementById('fileSize');
-        const removeFileBtn = document.getElementById('removeFileBtn');
-        const actionArea = document.getElementById('actionArea');
-        const compressBtn = document.getElementById('compressBtn');
-        const progressArea = document.getElementById('progressArea');
-        const progressBar = document.getElementById('progressBar');
-        const progressText = document.getElementById('progressText');
-        const resultArea = document.getElementById('resultArea');
-        const oldSizeTxt = document.getElementById('oldSizeTxt');
-        const newSizeTxt = document.getElementById('newSizeTxt');
-        const downloadBtn = document.getElementById('downloadBtn');
-        const downloadImgBtn = document.getElementById('downloadImgBtn');
-        const resetBtn = document.getElementById('resetBtn');
-        const viewerContainer = document.getElementById('viewerContainer');
-        const fileNameDisplay = document.getElementById('fileNameDisplay');
-        const messageBox = document.getElementById('messageBox');
+        let currentFiles = []; 
+        let compressedImages = []; 
+        let unscaledFormats = [];  
+        let hasUnsavedSignatures = false; 
 
-        let currentFileArrayBuffer = null; 
-        let currentFileName = "";
-        let currentFileSizeNumber = 0;
-        let compressedBlob = null;
-        let compressedImages = [];
+        const QUALITY_SETTINGS = { 'low': { scale: 1.5, jpegQuality: 0.5 }, 'medium': { scale: 2.0, jpegQuality: 0.7 }, 'high': { scale: 3.0, jpegQuality: 0.85 } };
 
-        const QUALITY_SETTINGS = {
-            'low': { scale: 1.5, jpegQuality: 0.5 },
-            'medium': { scale: 2.0, jpegQuality: 0.7 },
-            'high': { scale: 3.0, jpegQuality: 0.85 }
-        };
-
-        function showMessage(type, text) {
-            messageBox.className = `p-4 rounded-lg text-left text-sm font-medium shadow-sm ${
-                type === 'error' ? 'bg-red-50 text-red-700 border border-red-200' : 
-                type === 'info' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 
-                'bg-green-50 text-green-700 border border-green-200'
-            }`;
-            messageBox.innerHTML = text;
-            messageBox.classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        function formatBytes(bytes, decimals = 2) {
+        function formatBytes(bytes) {
             if (bytes === 0) return '0 Bytes';
-            const k = 1024;
-            const dm = decimals < 0 ? 0 : decimals;
-            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-            const i = Math.floor(Math.log(bytes) / Math.log(k));
-            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+            const k = 1024, sizes = ['Bytes', 'KB', 'MB', 'GB'], i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
         }
+
+        const dropZone = document.getElementById('dropZone'), fileInput = document.getElementById('fileInput'), fileInfo = document.getElementById('fileInfo'), fileListUI = document.getElementById('fileListUI'), totalSizeTxt = document.getElementById('totalSizeTxt'), addMoreFilesBtn = document.getElementById('addMoreFilesBtn'), removeFileBtn = document.getElementById('removeFileBtn'), actionArea = document.getElementById('actionArea'), compressBtn = document.getElementById('compressBtn'), compressBtnText = document.getElementById('compressBtnText'), progressArea = document.getElementById('progressArea'), progressBar = document.getElementById('progressBar'), progressText = document.getElementById('progressText'), resultArea = document.getElementById('resultArea'), oldSizeTxt = document.getElementById('oldSizeTxt'), newSizeTxt = document.getElementById('newSizeTxt'), resetBtn = document.getElementById('resetBtn'), infoSection = document.getElementById('infoSection');
 
         dropZone.addEventListener('click', () => fileInput.click());
         dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('active'); });
         dropZone.addEventListener('dragleave', () => dropZone.classList.remove('active'));
-        dropZone.addEventListener('drop', (e) => {
-            e.preventDefault(); dropZone.classList.remove('active');
-            if (e.dataTransfer.files.length > 0) handleFileSelect(e.dataTransfer.files[0]);
-        });
-        fileInput.addEventListener('change', (e) => {
-            if (e.target.files.length > 0) handleFileSelect(e.target.files[0]);
-        });
-        removeFileBtn.addEventListener('click', resetUI);
+        dropZone.addEventListener('drop', (e) => { e.preventDefault(); dropZone.classList.remove('active'); if (e.dataTransfer.files.length > 0) handleFilesSelect(e.dataTransfer.files); });
+        
+        fileInput.addEventListener('change', (e) => { if (e.target.files.length > 0) handleFilesSelect(e.target.files); });
+        addMoreFilesBtn.addEventListener('click', () => fileInput.click());
+        removeFileBtn.addEventListener('click', resetUI); 
         resetBtn.addEventListener('click', resetUI);
 
-        // จัดการเมื่อเลือกไฟล์เข้ามา
-        function handleFileSelect(file) {
-            const extension = file.name.split('.').pop().toLowerCase();
-            messageBox.classList.add('hidden');
+        function handleFilesSelect(files) {
+            let validFilesAdded = false;
+            for (let i = 0; i < files.length; i++) {
+                // อนุญาตทั้ง PDF และไฟล์รูปภาพ (JPEG, PNG)
+                if (files[i].type === 'application/pdf' || files[i].type.startsWith('image/')) {
+                    currentFiles.push(files[i]);
+                    validFilesAdded = true;
+                }
+            }
             
-            if (extension !== 'pdf' && extension !== 'docx' && extension !== 'doc' && extension !== 'pages') {
-                showMessage('error', 'กรุณาอัปโหลดไฟล์นามสกุล .pdf หรือ .docx เท่านั้นครับ');
-                return;
+            if (!validFilesAdded && currentFiles.length === 0) {
+                alert('กรุณาเลือกไฟล์ PDF หรือรูปภาพ (JPG, PNG) เท่านั้นครับ'); return;
             }
 
-            if (extension === 'pages' || extension === 'doc') {
-                let advice = extension === 'pages' 
-                    ? 'ไฟล์ <b>.pages</b> ไม่รองรับ แนะนำให้เปลี่ยนใจส่งออกเป็น PDF หรือ Word (.docx) ก่อนอัปโหลดครับ'
-                    : 'ไฟล์ <b>.doc</b> ค่อนข้างเก่ามาก แนะนำให้กด Save As เป็น .docx ก่อนนำมาเข้าสู่ระบบครับ';
-                showMessage('error', advice);
-                return;
-            }
+            renderFileListUI();
+            
+            infoSection.classList.add('hidden'); 
+            dropZone.classList.add('hidden'); 
+            fileInfo.classList.remove('hidden'); 
+            actionArea.classList.remove('hidden'); 
+            resultArea.classList.add('hidden');
+        }
 
-            currentFileName = file.name;
-            currentFileSizeNumber = file.size;
-            fileNameDisplay.textContent = file.name;
-            fileName.textContent = file.name;
-            fileSize.textContent = formatBytes(file.size);
-
-            dropZone.classList.add('hidden');
-            fileInfo.classList.remove('hidden');
-
-            // CASE 1: ถ้าเป็นไฟล์ PDF ดั้งเดิม
-            if (extension === 'pdf') {
-                viewerContainer.innerHTML = '<div class="animate-pulse text-gray-500">กำลังเปิดดูพรีวิว PDF...</div>';
-                const fileURL = URL.createObjectURL(file);
-                viewerContainer.innerHTML = `<iframe src="${fileURL}" class="w-full h-full rounded-lg border-none bg-white shadow-inner"></iframe>`;
+        function renderFileListUI() {
+            fileListUI.innerHTML = '';
+            let totalBytes = 0;
+            currentFiles.forEach((f, idx) => {
+                totalBytes += f.size;
+                // เปลี่ยนไอคอนตามประเภทไฟล์
+                const iconType = f.type.startsWith('image/') ? 'image' : 'file-text';
+                const iconColor = f.type.startsWith('image/') ? 'text-blue-500' : 'text-brand-400';
                 
-                // อ่านข้อมูลเข้า ArrayBuffer เตรียมย่อไฟล์
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    currentFileArrayBuffer = e.target.result;
-                    actionArea.classList.remove('hidden');
-                };
-                reader.readAsArrayBuffer(file);
-                showMessage('success', '<i data-lucide="check-circle" class="w-4 h-4 inline mr-1"></i> โหลดไฟล์ PDF สำเร็จ คุณสามารถตั้งค่าย่อไฟล์ที่แถบเมนูด้านซ้ายได้ครับ');
-            }
-            
-            // CASE 2: ถ้าเป็นไฟล์ DOCX (ส่งผ่าน Google Server API)
-            else if (extension === 'docx') {
-                viewerContainer.innerHTML = `
-                    <div class="animate-pulse text-brand-500 flex flex-col items-center gap-3">
-                        <i data-lucide="loader-2" class="w-10 h-10 animate-spin"></i>
-                        <p class="font-medium text-gray-700">กำลังติดต่อ Google Docs Engine เพื่อพรีวิวเนื้อหา...</p>
-                        <p class="text-xs text-gray-500">(อาจใช้เวลา 5-10 วินาที ขึ้นอยู่กับขนาดไฟล์)</p>
-                    </div>`;
-                lucide.createIcons();
-
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    const base64Data = e.target.result.split(',')[1];
-                    const formData = new FormData();
-                    formData.append('fileData', base64Data);
-                    formData.append('fileName', file.name);
-                    formData.append('mimeType', file.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-
-                    fetch(GOOGLE_SCRIPT_URL, { method: 'POST', body: formData })
-                    .then(response => response.json())
-                    .then(result => {
-                        if (result.status === 'success') {
-                            // แปลง Base64 PDF ที่ส่งกลับมาจาก Google ให้กลายเป็น Blob array
-                            const pdfData = atob(result.pdfData);
-                            const pdfArray = new Uint8Array(pdfData.length);
-                            for (let i = 0; i < pdfData.length; i++) {
-                                pdfArray[i] = pdfData.charCodeAt(i);
-                            }
-                            
-                            // เก็บลงใน Global Variable สำหรับไปลดขนาดต่อได้ทันที!
-                            currentFileArrayBuffer = pdfArray.buffer;
-
-                            const pdfBlob = new Blob([pdfArray], { type: 'application/pdf' });
-                            const pdfUrl = URL.createObjectURL(pdfBlob);
-                            
-                            viewerContainer.innerHTML = `<iframe src="${pdfUrl}" class="w-full h-full rounded-lg border-none bg-white shadow-inner"></iframe>`;
-                            actionArea.classList.remove('hidden');
-                            showMessage('success', '<i data-lucide="check-circle" class="w-4 h-4 inline mr-1"></i> แปลงเนื้อหาจาก DOCX เป็น PDF พรีวิวสำเร็จแล้ว! คุณสามารถสั่งย่อขนาดเอกสารนี้ต่อได้ทันทีครับ');
-                        } else {
-                            throw new Error(result.message);
-                        }
-                    })
-                    .catch(error => {
-                        viewerContainer.innerHTML = `
-                            <div class="text-center text-red-500 max-w-sm px-4">
-                                <i data-lucide="x-circle" class="w-12 h-12 mx-auto mb-2 opacity-60"></i>
-                                <p class="font-bold">การพรีวิวไฟล์ Word ล้มเหลว</p>
-                                <p class="text-xs mt-1 text-gray-500">${error.message}</p>
-                            </div>`;
-                        showMessage('error', 'ล้มเหลว: โปรดตรวจสอบ Web App API URL ของ Google Script หรือการแชร์สิทธิ์เป็นสาธารณะ (Anyone)');
-                    });
-                };
-                reader.readAsDataURL(file);
-            }
+                fileListUI.innerHTML += `
+                    <li class="flex justify-between items-center bg-white dark:bg-gray-800 px-3 py-2 rounded-lg border border-brand-100 dark:border-gray-600 shadow-sm">
+                        <span class="truncate pr-2 font-medium text-gray-800 dark:text-gray-200"><i data-lucide="${iconType}" class="w-4 h-4 inline ${iconColor} mr-2"></i>${f.name}</span> 
+                        <span class="text-xs text-gray-500 dark:text-gray-400 shrink-0">${formatBytes(f.size)}</span>
+                    </li>`;
+            });
+            totalSizeTxt.textContent = `ขนาดรวมก่อนประมวลผล: ${formatBytes(totalBytes)} | ${currentFiles.length} ไฟล์`;
+            compressBtnText.textContent = currentFiles.length > 1 ? `เริ่มประมวลผลและรวม ${currentFiles.length} ไฟล์` : `เริ่มประมวลผลไฟล์`;
+            lucide.createIcons();
         }
 
         function resetUI() {
-            currentFileArrayBuffer = null; compressedBlob = null; compressedImages = []; currentFileName = "";
-            fileInput.value = ''; fileNameDisplay.textContent = "ยังไม่ได้เลือกไฟล์";
-            
-            dropZone.classList.remove('hidden'); fileInfo.classList.add('hidden');
-            actionArea.classList.add('hidden'); progressArea.classList.add('hidden');
-            resultArea.classList.add('hidden'); messageBox.classList.add('hidden');
-            progressBar.style.width = '0%'; progressText.textContent = '';
-            
-            viewerContainer.innerHTML = `
-                <div class="text-gray-400 flex flex-col items-center gap-2">
-                    <i data-lucide="file-question" class="w-10 h-10 opacity-60"></i>
-                    <p class="text-sm">ไฟล์เอกสาร PDF หรือ DOCX จะพรีวิวแสดงตรงนี้</p>
-                </div>`;
-            lucide.createIcons();
+            currentFiles = []; compressedImages = []; unscaledFormats = []; hasUnsavedSignatures = false; fileInput.value = '';
+            infoSection.classList.remove('hidden');
+            dropZone.classList.remove('hidden'); fileInfo.classList.add('hidden'); actionArea.classList.add('hidden'); progressArea.classList.add('hidden'); resultArea.classList.add('hidden'); progressBar.style.width = '0%'; progressText.textContent = '';
         }
 
         // ---------------------------------------------------------
-        // 3. COMPRESSION ENGINE
+        // 3. Compress, Merge PDF & Process Images Logic
         // ---------------------------------------------------------
         compressBtn.addEventListener('click', async () => {
-            if (!currentFileArrayBuffer) return;
-            const selectedQuality = document.querySelector('input[name="quality"]:checked').value;
-            const settings = QUALITY_SETTINGS[selectedQuality];
-
-            actionArea.classList.add('hidden');
-            progressArea.classList.remove('hidden');
-            compressedImages = [];
+            if (currentFiles.length === 0) return;
+            const settings = QUALITY_SETTINGS[document.querySelector('input[name="quality"]:checked').value];
+            actionArea.classList.add('hidden'); fileInfo.classList.add('hidden'); progressArea.classList.remove('hidden');
 
             try {
-                // อ่านข้อมูล PDF จาก Buffer ที่ไม่ว่าจะมาจาก PDF ตรงๆ หรือ แปลงจาก Word มา
-                const pdf = await pdfjsLib.getDocument({ data: currentFileArrayBuffer }).promise;
-                const numPages = pdf.numPages;
-                const { jsPDF } = window.jspdf;
-                let newPdf = null;
+                compressedImages = [];
+                unscaledFormats = [];
+                
+                const originalTotalSize = currentFiles.reduce((acc, file) => acc + file.size, 0);
 
-                for (let i = 1; i <= numPages; i++) {
-                    const percent = Math.round((i / numPages) * 100);
-                    progressBar.style.width = `${percent}%`;
-                    progressText.textContent = `กำลังประมวลผลหน้า ${i} จาก ${numPages}...`;
+                for (let fileIdx = 0; fileIdx < currentFiles.length; fileIdx++) {
+                    const file = currentFiles[fileIdx];
 
-                    const page = await pdf.getPage(i);
-                    const unscaledViewport = page.getViewport({ scale: 1.0 });
-                    const renderViewport = page.getViewport({ scale: settings.scale });
+                    // --- กรณีไฟล์ PDF ---
+                    if (file.type === 'application/pdf') {
+                        const arrayBuffer = await file.arrayBuffer();
+                        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                        const numPages = pdf.numPages;
 
-                    const canvas = document.createElement('canvas');
-                    const ctx = canvas.getContext('2d');
-                    canvas.width = renderViewport.width; canvas.height = renderViewport.height;
+                        for (let i = 1; i <= numPages; i++) {
+                            const progress = Math.round(((fileIdx + (i / numPages)) / currentFiles.length) * 100);
+                            progressBar.style.width = `${progress}%`;
+                            progressText.textContent = `กำลังโหลดไฟล์ PDF ${fileIdx + 1}/${currentFiles.length} (หน้า ${i}/${numPages})...`;
 
-                    await page.render({ canvasContext: ctx, viewport: renderViewport }).promise;
-                    const imgData = canvas.toDataURL('image/jpeg', settings.jpegQuality);
+                            const page = await pdf.getPage(i);
+                            const unscaledViewport = page.getViewport({ scale: 1.0 });
+                            const renderViewport = page.getViewport({ scale: settings.scale });
 
-                    compressedImages.push(imgData);
+                            unscaledFormats.push({ w: unscaledViewport.width, h: unscaledViewport.height, orientation: unscaledViewport.width > unscaledViewport.height ? 'l' : 'p' });
 
-                    const orientation = unscaledViewport.width > unscaledViewport.height ? 'l' : 'p';
-                    const format = [unscaledViewport.width, unscaledViewport.height];
+                            const canvas = document.createElement('canvas');
+                            const ctx = canvas.getContext('2d');
+                            canvas.width = renderViewport.width; canvas.height = renderViewport.height;
 
-                    if (i === 1) {
-                        newPdf = new jsPDF({ orientation: orientation, unit: 'pt', format: format });
-                    } else {
-                        newPdf.addPage(format, orientation);
+                            await page.render({ canvasContext: ctx, viewport: renderViewport }).promise;
+                            compressedImages.push(canvas.toDataURL('image/jpeg', settings.jpegQuality));
+                        }
+                    } 
+                    // --- กรณีไฟล์รูปภาพ (JPG, PNG) ---
+                    else if (file.type.startsWith('image/')) {
+                        const progress = Math.round(((fileIdx + 1) / currentFiles.length) * 100);
+                        progressBar.style.width = `${progress}%`;
+                        progressText.textContent = `กำลังโหลดรูปภาพ ${fileIdx + 1}/${currentFiles.length}...`;
+
+                        const imgUrl = URL.createObjectURL(file);
+                        const img = new Image();
+                        await new Promise((resolve, reject) => {
+                            img.onload = resolve;
+                            img.onerror = reject;
+                            img.src = imgUrl;
+                        });
+
+                        // บันทึกสัดส่วนภาพต้นฉบับ เพื่อให้หน้า PDF ใหม่มีขนาดพอดีกับรูปเป๊ะๆ
+                        unscaledFormats.push({ w: img.width, h: img.height, orientation: img.width > img.height ? 'l' : 'p' });
+
+                        // วาดรูปลง Canvas เพื่อทำการบีบอัดให้เป็น JPEG ตาม Quality ที่ผู้ใช้เลือก
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+                        canvas.width = img.width; canvas.height = img.height;
+                        
+                        // ถ้ารูปเป็น PNG ใสๆ ให้เทพื้นหลังสีขาวก่อน
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        ctx.drawImage(img, 0, 0, img.width, img.height);
+
+                        compressedImages.push(canvas.toDataURL('image/jpeg', settings.jpegQuality));
+                        URL.revokeObjectURL(imgUrl);
                     }
-                    newPdf.addImage(imgData, 'JPEG', 0, 0, unscaledViewport.width, unscaledViewport.height);
                 }
 
-                progressText.textContent = "กำลังประกอบและประมวลไฟล์ใหม่...";
-                compressedBlob = newPdf.output('blob');
-                
-                // สั่งอัปเดตวิวใน iframe ขวาเป็นตัวย่อขนาดแล้ว
-                const compressedUrl = URL.createObjectURL(compressedBlob);
-                viewerContainer.innerHTML = `<iframe src="${compressedUrl}" class="w-full h-full rounded-lg border-none bg-white shadow-inner"></iframe>`;
-                
-                // แสดงบล็อกผลลัพธ์การดาวน์โหลด
-                progressArea.classList.add('hidden');
-                resultArea.classList.remove('hidden');
-                oldSizeTxt.textContent = formatBytes(currentFileSizeNumber);
-                newSizeTxt.textContent = formatBytes(compressedBlob.size);
+                const estimatedNewSize = compressedImages.reduce((acc, img) => acc + (img.length * 0.75), 0);
+                showResult(originalTotalSize, estimatedNewSize);
 
             } catch (error) {
-                console.error("Compression Error:", error);
-                alert("เกิดข้อผิดพลาดรุนแรงในการบีบอัดหน้าเอกสาร");
-                resetUI();
+                console.error(error); alert("เกิดข้อผิดพลาดในการประมวลผล หรือไฟล์บางไฟล์อาจเสียหายครับ"); resetUI();
             }
         });
 
-        // ฟังก์ชันดาวน์โหลด PDF ย่อขนาด
-        downloadBtn.addEventListener('click', () => {
-            if (!compressedBlob) return;
-            const url = URL.createObjectURL(compressedBlob);
-            const a = document.createElement('a');
-            const newName = currentFileName.replace(/\.[^/.]+$/, "") + "_compressed.pdf";
-            a.href = url; a.download = newName;
-            document.body.appendChild(a); a.click();
-            document.body.removeChild(a); URL.revokeObjectURL(url);
+        function showResult(originalSize, newSize) {
+            progressArea.classList.add('hidden'); resultArea.classList.remove('hidden');
+            oldSizeTxt.textContent = formatBytes(originalSize); newSizeTxt.textContent = "~ " + formatBytes(newSize);
+        }
+
+        // ---------------------------------------------------------
+        // 4. SIGNATURE SYSTEM
+        // ---------------------------------------------------------
+        const signModal = document.getElementById('signModal');
+        const openSignBtn = document.getElementById('openSignBtn');
+        const closeSignModalBtn = document.getElementById('closeSignModalBtn');
+        const finishSignBtn = document.getElementById('finishSignBtn');
+        
+        let sigPageIdx = 0;
+        const sigPrevPageBtn = document.getElementById('sigPrevPageBtn');
+        const sigNextPageBtn = document.getElementById('sigNextPageBtn');
+        const sigPageIndicator = document.getElementById('sigPageIndicator');
+        const pdfPageImage = document.getElementById('pdfPageImage');
+        const pdfPreviewContainer = document.getElementById('pdfPreviewContainer');
+
+        const sigCanvas = document.getElementById('sigPadCanvas');
+        const sigCtx = sigCanvas.getContext('2d');
+        const clearSigBtn = document.getElementById('clearSigBtn');
+        const placeSigBtn = document.getElementById('placeSigBtn');
+        const uploadSigInput = document.getElementById('uploadSigInput');
+        const uploadSigBtn = document.getElementById('uploadSigBtn');
+        
+        const sigOverlay = document.getElementById('sigOverlay');
+        const sigOverlayImg = document.getElementById('sigOverlayImg');
+        const removeSigBtn = document.getElementById('removeSigBtn');
+        const sigControls = document.getElementById('sigControls');
+        const sigSizeSlider = document.getElementById('sigSizeSlider');
+        const applySigBtn = document.getElementById('applySigBtn');
+
+        let isDrawing = false;
+        function getPointerPos(e) {
+            const rect = sigCanvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: clientX - rect.left, y: clientY - rect.top };
+        }
+        function startDraw(e) { e.preventDefault(); isDrawing = true; const pos = getPointerPos(e); sigCtx.beginPath(); sigCtx.moveTo(pos.x, pos.y); sigCtx.lineCap = 'round'; sigCtx.lineJoin = 'round'; sigCtx.lineWidth = 3; sigCtx.strokeStyle = '#000000'; }
+        function draw(e) { if (!isDrawing) return; e.preventDefault(); const pos = getPointerPos(e); sigCtx.lineTo(pos.x, pos.y); sigCtx.stroke(); }
+        function endDraw(e) { e.preventDefault(); isDrawing = false; }
+        sigCanvas.addEventListener('mousedown', startDraw); sigCanvas.addEventListener('mousemove', draw); sigCanvas.addEventListener('mouseup', endDraw); sigCanvas.addEventListener('mouseout', endDraw);
+        sigCanvas.addEventListener('touchstart', startDraw, {passive: false}); sigCanvas.addEventListener('touchmove', draw, {passive: false}); sigCanvas.addEventListener('touchend', endDraw);
+        clearSigBtn.addEventListener('click', () => { sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height); });
+
+        function updateSignPreview() {
+            pdfPageImage.src = compressedImages[sigPageIdx];
+            sigPageIndicator.textContent = `หน้า ${sigPageIdx + 1} / ${compressedImages.length}`;
+            sigPrevPageBtn.disabled = sigPageIdx === 0; sigNextPageBtn.disabled = sigPageIdx === compressedImages.length - 1;
+            sigPrevPageBtn.style.opacity = sigPrevPageBtn.disabled ? '0.3' : '1'; sigNextPageBtn.style.opacity = sigNextPageBtn.disabled ? '0.3' : '1';
+            hideSignatureOverlay();
+        }
+
+        openSignBtn.addEventListener('click', () => { sigPageIdx = 0; updateSignPreview(); signModal.classList.remove('hidden'); });
+        closeSignModalBtn.addEventListener('click', () => { signModal.classList.add('hidden'); hideSignatureOverlay(); });
+        finishSignBtn.addEventListener('click', () => { signModal.classList.add('hidden'); hideSignatureOverlay(); });
+        sigPrevPageBtn.addEventListener('click', () => { if(sigPageIdx > 0) { sigPageIdx--; updateSignPreview(); } });
+        sigNextPageBtn.addEventListener('click', () => { if(sigPageIdx < compressedImages.length - 1) { sigPageIdx++; updateSignPreview(); } });
+
+        function isCanvasBlank(canvas) { const blank = document.createElement('canvas'); blank.width = canvas.width; blank.height = canvas.height; return canvas.toDataURL() === blank.toDataURL(); }
+        function hideSignatureOverlay() { sigOverlay.classList.add('hidden'); sigControls.classList.add('hidden'); placeSigBtn.disabled = false; uploadSigBtn.disabled = false; }
+        function placeSignatureImage(srcUrl) {
+            sigOverlayImg.src = srcUrl; sigOverlay.style.left = '50%'; sigOverlay.style.top = '50%'; sigSizeSlider.value = 150; sigOverlayImg.style.width = '150px';
+            sigOverlay.classList.remove('hidden'); sigControls.classList.remove('hidden'); placeSigBtn.disabled = true; uploadSigBtn.disabled = true;
+        }
+
+        placeSigBtn.addEventListener('click', () => { if (isCanvasBlank(sigCanvas)) { alert("กรุณาวาดลายเซ็นก่อนครับ"); return; } placeSignatureImage(sigCanvas.toDataURL("image/png")); });
+        uploadSigBtn.addEventListener('click', () => uploadSigInput.click());
+        uploadSigInput.addEventListener('change', (e) => { const file = e.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = (event) => { placeSignatureImage(event.target.result); uploadSigInput.value = ''; }; reader.readAsDataURL(file); });
+        removeSigBtn.addEventListener('click', hideSignatureOverlay);
+        sigSizeSlider.addEventListener('input', (e) => { sigOverlayImg.style.width = e.target.value + 'px'; });
+
+        let dragActive = false, startX, startY, initialLeft, initialTop;
+        function dragStart(e) { if(e.target === removeSigBtn || e.target.closest('#removeSigBtn')) return; e.preventDefault(); dragActive = true; startX = e.touches ? e.touches[0].clientX : e.clientX; startY = e.touches ? e.touches[0].clientY : e.clientY; initialLeft = sigOverlay.offsetLeft; initialTop = sigOverlay.offsetTop; }
+        function dragMove(e) { if (!dragActive) return; e.preventDefault(); const currentX = e.touches ? e.touches[0].clientX : e.clientX; const currentY = e.touches ? e.touches[0].clientY : e.clientY; let newLeft = initialLeft + (currentX - startX); let newTop = initialTop + (currentY - startY); const imgRect = pdfPageImage.getBoundingClientRect(); newLeft = Math.max(0, Math.min(newLeft, imgRect.width)); newTop = Math.max(0, Math.min(newTop, imgRect.height)); sigOverlay.style.left = newLeft + 'px'; sigOverlay.style.top = newTop + 'px'; }
+        function dragEnd() { dragActive = false; }
+        sigOverlay.addEventListener('mousedown', dragStart); window.addEventListener('mousemove', dragMove); window.addEventListener('mouseup', dragEnd); sigOverlay.addEventListener('touchstart', dragStart, {passive: false}); window.addEventListener('touchmove', dragMove, {passive: false}); window.addEventListener('touchend', dragEnd);
+
+        applySigBtn.addEventListener('click', () => {
+            const imgRect = pdfPageImage.getBoundingClientRect(); const sigImgRect = sigOverlayImg.getBoundingClientRect();
+            const originalText = applySigBtn.innerHTML; applySigBtn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> กำลังประทับตรา...'; applySigBtn.disabled = true;
+            setTimeout(() => {
+                const bgImg = new Image();
+                bgImg.onload = () => {
+                    const c = document.createElement('canvas'); c.width = bgImg.width; c.height = bgImg.height; const ctx = c.getContext('2d');
+                    ctx.drawImage(bgImg, 0, 0);
+                    const scaleX = bgImg.width / imgRect.width; const scaleY = bgImg.height / imgRect.height;
+                    const x = (sigImgRect.left - imgRect.left) * scaleX; const y = (sigImgRect.top - imgRect.top) * scaleY; const w = sigImgRect.width * scaleX; const h = sigImgRect.height * scaleY;
+                    const sImg = new Image();
+                    sImg.onload = () => {
+                        ctx.drawImage(sImg, x, y, w, h);
+                        compressedImages[sigPageIdx] = c.toDataURL('image/jpeg', 0.9); hasUnsavedSignatures = true;
+                        updateSignPreview(); hideSignatureOverlay(); sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+                        applySigBtn.innerHTML = originalText; applySigBtn.disabled = false;
+                        const toast = document.createElement('div'); toast.className = 'absolute top-4 left-1/2 transform -translate-x-1/2 bg-green-500 text-white px-4 py-2 rounded-full shadow-lg text-sm z-50 animate-fade-in'; toast.innerHTML = '<i data-lucide="check-circle" class="w-4 h-4 inline mr-1"></i> ประทับลายเซ็นสำเร็จ!'; pdfPreviewContainer.appendChild(toast); lucide.createIcons(); setTimeout(() => toast.remove(), 2000);
+                    }; sImg.src = sigOverlayImg.src;
+                }; bgImg.src = compressedImages[sigPageIdx];
+            }, 50);
         });
 
-        // ฟังก์ชันดาวน์โหลดรูปภาพทุกหน้า (ZIP)
-        downloadImgBtn.addEventListener('click', async () => {
+        // ---------------------------------------------------------
+        // 5. UNIVERSAL DOWNLOAD MODAL (PDF & ZIP selection)
+        // ---------------------------------------------------------
+        const pageSelectModal = document.getElementById('pageSelectModal');
+        const pageGrid = document.getElementById('pageGrid');
+        const downloadPdfBtn = document.getElementById('downloadPdfBtn');
+        const downloadZipBtn = document.getElementById('downloadZipBtn');
+        const confirmSelectionBtn = document.getElementById('confirmSelectionBtn');
+        
+        const modalTitle = document.getElementById('modalTitle');
+        const modalIconBg = document.getElementById('modalIconBg');
+        const confirmBtnIcon = document.getElementById('confirmBtnIcon');
+        const confirmBtnText = document.getElementById('confirmBtnText');
+
+        let downloadMode = '';
+
+        function openSelectionModal(mode) {
             if (compressedImages.length === 0) return;
-            const originalText = downloadImgBtn.innerHTML;
-            downloadImgBtn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>กำลังแพ็กไฟล์ ZIP...</span>';
+            downloadMode = mode;
+            
+            if (mode === 'pdf') {
+                modalTitle.textContent = "เลือกหน้าเพื่อดาวน์โหลดเป็นไฟล์ PDF";
+                modalIconBg.className = "bg-green-100 dark:bg-green-900/30 p-2 rounded-lg text-green-600 dark:text-green-400";
+                document.getElementById('modalIcon').setAttribute('data-lucide', 'file-text');
+                confirmSelectionBtn.className = "px-5 py-2.5 rounded-lg bg-green-600 text-white font-medium hover:bg-green-700 flex items-center gap-2";
+                confirmBtnText.textContent = "โหลดไฟล์ PDF";
+            } else if (mode === 'zip') {
+                modalTitle.textContent = "เลือกหน้าเพื่อดาวน์โหลดรูปภาพ (ZIP)";
+                modalIconBg.className = "bg-blue-100 dark:bg-blue-900/30 p-2 rounded-lg text-blue-600 dark:text-blue-400";
+                document.getElementById('modalIcon').setAttribute('data-lucide', 'images');
+                confirmSelectionBtn.className = "px-5 py-2.5 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 flex items-center gap-2";
+                confirmBtnText.textContent = "โหลดไฟล์ ZIP";
+            }
+            
+            pageGrid.innerHTML = '';
+            compressedImages.forEach((imgData, index) => {
+                const pageNum = index + 1;
+                const div = document.createElement('div');
+                div.className = 'page-card relative flex flex-col p-2 border-2 rounded-xl cursor-pointer transition-all shadow-sm hover:shadow-md bg-brand-50 dark:bg-brand-900/20 border-brand-500 dark:border-brand-500';
+                div.innerHTML = `
+                    <div class="relative w-full aspect-[1/1.4] bg-white rounded-lg overflow-hidden border border-gray-200 dark:border-gray-600 mb-3 pointer-events-none flex items-center justify-center">
+                        <img src="${imgData}" class="max-w-full max-h-full object-contain pointer-events-none">
+                    </div>
+                    <div class="flex items-center justify-center gap-2 pointer-events-none">
+                        <input type="checkbox" value="${index}" class="page-checkbox w-5 h-5 text-brand-600 rounded border-gray-300 dark:border-gray-600 focus:ring-brand-500 pointer-events-none" checked>
+                        <label class="text-sm font-medium text-gray-800 dark:text-gray-200 select-none pointer-events-none">หน้า ${pageNum}</label>
+                    </div>`;
+                div.addEventListener('click', () => {
+                    const cb = div.querySelector('input'); cb.checked = !cb.checked;
+                    if(cb.checked) { div.classList.add('bg-brand-50', 'border-brand-500', 'dark:bg-brand-900/20'); div.classList.remove('bg-white', 'border-gray-100', 'opacity-70', 'dark:bg-gray-800', 'dark:border-gray-700'); }
+                    else { div.classList.remove('bg-brand-50', 'border-brand-500', 'dark:bg-brand-900/20'); div.classList.add('bg-white', 'border-gray-100', 'opacity-70', 'dark:bg-gray-800', 'dark:border-gray-700'); }
+                });
+                pageGrid.appendChild(div);
+            });
+            
             lucide.createIcons();
-            downloadImgBtn.disabled = true;
+            pageSelectModal.classList.remove('hidden');
+        }
+
+        downloadPdfBtn.addEventListener('click', () => openSelectionModal('pdf'));
+        downloadZipBtn.addEventListener('click', () => openSelectionModal('zip'));
+
+        document.getElementById('closeModalBtn').addEventListener('click', () => pageSelectModal.classList.add('hidden'));
+        document.getElementById('cancelModalBtn').addEventListener('click', () => pageSelectModal.classList.add('hidden'));
+
+        document.getElementById('selectAllBtn').addEventListener('click', () => {
+            document.querySelectorAll('.page-card').forEach(card => { card.querySelector('input').checked = true; card.classList.add('bg-brand-50', 'border-brand-500', 'dark:bg-brand-900/20'); card.classList.remove('bg-white', 'border-gray-100', 'opacity-70', 'dark:bg-gray-800', 'dark:border-gray-700'); });
+        });
+        document.getElementById('deselectAllBtn').addEventListener('click', () => {
+            document.querySelectorAll('.page-card').forEach(card => { card.querySelector('input').checked = false; card.classList.remove('bg-brand-50', 'border-brand-500', 'dark:bg-brand-900/20'); card.classList.add('bg-white', 'border-gray-100', 'opacity-70', 'dark:bg-gray-800', 'dark:border-gray-700'); });
+        });
+
+        confirmSelectionBtn.addEventListener('click', async () => {
+            const selectedIndexes = Array.from(document.querySelectorAll('.page-checkbox:checked')).map(cb => parseInt(cb.value));
+            if (selectedIndexes.length === 0) { alert("กรุณาเลือกอย่างน้อย 1 หน้าเพื่อดำเนินการครับ"); return; }
+            
+            const orig = confirmBtnText.textContent; 
+            confirmBtnText.textContent = 'กำลังประมวลผล...'; 
+            confirmSelectionBtn.disabled = true; 
 
             try {
-                const zip = new JSZip();
-                const folderName = currentFileName.replace(/\.[^/.]+$/, "") + "_images";
-                const imgFolder = zip.folder(folderName);
+                const baseName = currentFiles.length > 0 ? currentFiles[0].name.replace(/\.[^/.]+$/, "") : "Document";
 
-                compressedImages.forEach((dataUrl, index) => {
-                    const base64Data = dataUrl.split(',')[1];
-                    const pageNum = String(index + 1).padStart(3, '0');
-                    imgFolder.file(`page_${pageNum}.jpg`, base64Data, {base64: true});
-                });
+                if (downloadMode === 'zip') {
+                    const zip = new JSZip();
+                    const folderName = baseName + (currentFiles.length > 1 ? "_Merged_Images" : "_Images");
+                    const imgFolder = zip.folder(folderName);
+                    
+                    selectedIndexes.forEach((dataIndex, stepIdx) => {
+                        imgFolder.file(`page_${String(stepIdx + 1).padStart(3, '0')}.jpg`, compressedImages[dataIndex].split(',')[1], {base64: true});
+                    });
+                    
+                    const content = await zip.generateAsync({type:"blob"});
+                    const a = document.createElement('a'); a.href = URL.createObjectURL(content); a.download = `${folderName}.zip`;
+                    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                    
+                } else if (downloadMode === 'pdf') {
+                    const { jsPDF } = window.jspdf;
+                    let newPdf = null;
+                    
+                    selectedIndexes.forEach((dataIndex, stepIdx) => {
+                        const fmt = unscaledFormats[dataIndex];
+                        if (stepIdx === 0) {
+                            newPdf = new jsPDF({ orientation: fmt.orientation, unit: 'pt', format: [fmt.w, fmt.h] });
+                        } else {
+                            newPdf.addPage([fmt.w, fmt.h], fmt.orientation);
+                        }
+                        newPdf.addImage(compressedImages[dataIndex], 'JPEG', 0, 0, fmt.w, fmt.h);
+                    });
+                    
+                    const pdfBlob = newPdf.output('blob');
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(pdfBlob); 
+                    a.download = baseName + (currentFiles.length > 1 ? "_Merged.pdf" : "_Compressed.pdf");
+                    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                }
 
-                const content = await zip.generateAsync({type:"blob"});
-                const url = URL.createObjectURL(content);
-                const a = document.createElement('a');
-                a.href = url; a.download = `${folderName}.zip`;
-                document.body.appendChild(a); a.click();
-                document.body.removeChild(a); URL.revokeObjectURL(url);
-            } catch (error) {
-                alert("เกิดปัญหาขัดข้องขณะบีบอัดชุดภาพ ZIP");
-            } finally {
-                downloadImgBtn.innerHTML = originalText;
-                downloadImgBtn.disabled = false;
-                lucide.createIcons();
+                pageSelectModal.classList.add('hidden');
+            } catch (error) { 
+                console.error(error); alert("เกิดข้อผิดพลาดในการประมวลผลไฟล์ครับ"); 
+            } finally { 
+                confirmBtnText.textContent = orig; 
+                confirmSelectionBtn.disabled = false; 
             }
         });
+
     </script>
 </body>
 </html>
-
